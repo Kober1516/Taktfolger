@@ -102,7 +102,7 @@ details p{margin:.4em 0}
     <details>
       <summary>Anleitung</summary>
       <p>Einmalig: „+ Stück hinzufügen“ und das Video wählen (mit der Aufnahme als Ton). Die App analysiert den Ton und speichert Video und Analyse dauerhaft auf dem Gerät – danach braucht sie kein Internet mehr.</p>
-      <p>Im Konzert: „Mikro starten“ (einmal). Vor jedem Stück das Stück im Programm antippen – das Bild bleibt schwarz. Kurz vor dem Einsatz „▶ Start“: Die App wartet auf den ersten Ton und startet das Video dann von vorne.</p>
+      <p>Im Konzert: „Mikro starten“ (einmal), Stück im Programm antippen, „▶ Start“ – das darf auch lange vorher sein. Die App hört zu und startet das Video erst, wenn sie den Anfang des Stücks erkennt; Ansagen, Applaus und andere Stücke ignoriert sie. Nochmal „▶ Start“ tippen = sofort von vorne starten.</p>
       <p>Hört ihr auf zu spielen, wird das Bild nach ein paar Sekunden schwarz (am Schluss des Stücks schon nach ca. 1,5 s). Danach reagiert die App nicht mehr auf Applaus – für den nächsten Durchlauf wieder „▶ Start“. „■ Stopp“ macht sofort schwarz.</p>
       <p>Mit einem Presenter-Klicker oder einer Tastatur: Leertaste / Enter / Pfeil rechts = Start, Esc / Pfeil links = Stopp, Pfeil runter / hoch = nächstes / voriges Stück, Ziffern 1–9 = Stück direkt.</p>
       <p>„Neu suchen“: App sucht die Stelle im ganzen Stück neu (falls sie sich verlaufen hat).</p>
@@ -144,12 +144,21 @@ function fadeOut(msgText){ if (!dark){ dark = true; $("black").classList.add("on
 function fadeIn(){ if (!dark) return; dark = false; clearTimeout(darkTimer); $("black").classList.remove("on"); }
 function blackNow(){ dark = true; clearTimeout(darkTimer); const b=$("black"); b.style.transition="none"; b.classList.add("on"); void b.offsetWidth; b.style.transition=""; vid.pause(); }
 function endPiece(text){ mode = "ende"; fadeOut(text || "Stück zu Ende – Bild schwarz. Für den nächsten Durchlauf ▶ Start."); $("stop").disabled = true; }
+const START_WIN = 30, START_SPAN = 90, START_COST = 0.15, START_NEED = 5;
+let startTick = 0, startHits = 0, startLast = 0, lastStartCost = 1, startFrom = 0;
+function firstMusicFrame(){ for (let i=0;i<refEnergy.length;i++) if (refEnergy[i] > 0.2) return Math.max(0, i-5); return 0; }
+function beginRun(p){
+  mode = "läuft"; started = true; pos = p; hist = []; conf = 1;
+  vid.currentTime = Math.max(0, p*HOP + LATENCY); vid.playbackRate = 1; vid.play().catch(()=>{}); fadeIn();
+  say("Stück erkannt – Video läuft und folgt eurem Tempo.");
+}
 function armStart(){
   if (!analyser || !ref) return;
+  if (mode === "wartet"){ beginRun(0); return; } // zweites Tippen: sofort von vorne starten
   blackNow(); pos = 0; hist = []; tempo = 1; conf = 0; started = false; onsetCount = 0; live = [];
   vid.playbackRate = 1; vid.currentTime = 0;
-  mode = "wartet"; $("stop").disabled = false;
-  say("Wartet auf den Einsatz … Das Video startet beim ersten Ton.");
+  mode = "wartet"; $("stop").disabled = false; startHits = 0; startTick = 0; startFrom = firstMusicFrame();
+  say("Wartet auf das Stück … Das Video startet automatisch, sobald die App den Anfang erkennt. (Nochmal ▶ Start = sofort starten)");
 }
 
 const say = t => { msg.textContent = t; };
@@ -254,11 +263,29 @@ function update(){
 
   if (mode === "bereit" || mode === "ende" || mode === "aus"){ showStats(); return; }
   if (mode === "wartet"){
-    onsetCount = loud ? onsetCount + 1 : 0;
-    if (onsetCount >= 2){ // Einsatz erkannt: Video von vorne
-      mode = "läuft"; started = true; pos = 0; hist = []; live = live.slice(-2);
-      vid.currentTime = 0; vid.playbackRate = 1; vid.play().catch(()=>{}); fadeIn();
-      say("Läuft – Video folgt eurem Tempo.");
+    // Start nur, wenn die Musik zum Anfang DIESES Stücks passt (nicht bei Ansage, Applaus oder anderen Stücken)
+    const recent = live.slice(-START_WIN);
+    const loudShare = recent.reduce((n,f)=>n+(f.loud?1:0),0) / START_WIN;
+    if (recent.length >= START_WIN && loudShare > 0.6 && (++startTick % 3 === 0)){
+      const keep = live; live = recent;
+      const res = align(startFrom, Math.min(ref.length-1, startFrom + START_SPAN));
+      live = keep;
+      lastStartCost = res ? res.cost : 1;
+      // Treffer nur am Stückanfang (nicht am Rand des Suchbereichs) und mit gleichmäßigem Vorwärtslaufen
+      let ok = res && res.cost < START_COST && res.end > startFrom + 8 && res.end < startFrom + START_SPAN - 15;
+      if (ok && ref.length > startFrom + START_SPAN + 100){
+        // Gegenprobe: passt dieselbe Musik woanders im Stück genauso gut, ist es eher Zufall (anderes Stück)
+        const k2 = live; live = recent;
+        const decoy = align(startFrom + START_SPAN + 30, ref.length - 1);
+        live = k2;
+        if (decoy && res.cost > decoy.cost * 0.65) ok = false;
+      }
+      if (ok){
+        const d = res.end - startLast;
+        if (startHits && d >= 1 && d <= 6) startHits++; else startHits = 1;
+        startLast = res.end;
+      } else startHits = 0;
+      if (startHits >= START_NEED) beginRun(res.end);
     }
     showStats(); return;
   }
@@ -320,7 +347,8 @@ function showStats(){
   $("sLag").textContent = (pos>=0 && started) ? ((pos*HOP+LATENCY - vid.currentTime)>=0?"+":"") + (pos*HOP+LATENCY - vid.currentTime).toFixed(1) + " s" : "–";
   const cls = conf>0.55?"ok":conf>0.25?"warn":"bad";
   $("sConf").innerHTML = '<i class="dot '+cls+'"></i>' + (conf>0.55?"gut":conf>0.25?"mittel":"gering");
-  window.__tf = {mode, dark, pos, tempo, conf, video: vid.currentTime, rate: vid.playbackRate, started};
+  if (mode === "wartet") $("sConf").innerHTML = '<i class="dot' + (startHits ? ' warn' : '') + '"></i>wartet ' + (startHits ? startHits + "/" + START_NEED : "");
+  window.__tf = {mode, startCost: lastStartCost, startHits, dark, pos, tempo, conf, video: vid.currentTime, rate: vid.playbackRate, started};
 }
 
 // Pegelanzeige
