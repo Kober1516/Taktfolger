@@ -144,7 +144,8 @@ function fadeOut(msgText){ if (!dark){ dark = true; $("black").classList.add("on
 function fadeIn(){ if (!dark) return; dark = false; clearTimeout(darkTimer); $("black").classList.remove("on"); }
 function blackNow(){ dark = true; clearTimeout(darkTimer); const b=$("black"); b.style.transition="none"; b.classList.add("on"); void b.offsetWidth; b.style.transition=""; vid.pause(); }
 function endPiece(text){ mode = "ende"; fadeOut(text || "Stück zu Ende – Bild schwarz. Für den nächsten Durchlauf ▶ Start."); $("stop").disabled = true; }
-const START_WIN = 30, START_SPAN = 90, START_COST = 0.15, START_NEED = 5;
+const START_WIN = 40, START_SPAN = 90, START_COST = 0.15, START_NEED = 5, START_RATIO = 0.8;
+let lastDecoy = 0;
 let startTick = 0, startHits = 0, startLast = 0, lastStartCost = 1, startFrom = 0;
 function firstMusicFrame(){ for (let i=0;i<refEnergy.length;i++) if (refEnergy[i] > 0.2) return Math.max(0, i-5); return 0; }
 function beginRun(p){
@@ -270,7 +271,7 @@ function update(){
       const keep = live; live = recent;
       const res = align(startFrom, Math.min(ref.length-1, startFrom + START_SPAN));
       live = keep;
-      lastStartCost = res ? res.cost : 1;
+      lastStartCost = res ? res.cost : 1; lastDecoy = 0;
       // Treffer nur am Stückanfang (nicht am Rand des Suchbereichs) und mit gleichmäßigem Vorwärtslaufen
       let ok = res && res.cost < START_COST && res.end > startFrom + 8 && res.end < startFrom + START_SPAN - 15;
       if (ok && ref.length > startFrom + START_SPAN + 100){
@@ -278,13 +279,16 @@ function update(){
         const k2 = live; live = recent;
         const decoy = align(startFrom + START_SPAN + 30, ref.length - 1);
         live = k2;
-        if (decoy && res.cost > decoy.cost * 0.65) ok = false;
+        lastDecoy = decoy ? decoy.cost : 1;
+        if (decoy && res.cost > decoy.cost * START_RATIO) ok = false;
       }
       if (ok){
         const d = res.end - startLast;
         if (startHits && d >= 1 && d <= 6) startHits++; else startHits = 1;
         startLast = res.end;
       } else startHits = 0;
+      (window.__startLog = window.__startLog || []).push([+lastStartCost.toFixed(3), +lastDecoy.toFixed(3), res ? res.end - startFrom : -1, startHits]);
+      if (window.__startLog.length > 400) window.__startLog.shift();
       if (startHits >= START_NEED) beginRun(res.end);
     }
     showStats(); return;
@@ -347,7 +351,9 @@ function showStats(){
   $("sLag").textContent = (pos>=0 && started) ? ((pos*HOP+LATENCY - vid.currentTime)>=0?"+":"") + (pos*HOP+LATENCY - vid.currentTime).toFixed(1) + " s" : "–";
   const cls = conf>0.55?"ok":conf>0.25?"warn":"bad";
   $("sConf").innerHTML = '<i class="dot '+cls+'"></i>' + (conf>0.55?"gut":conf>0.25?"mittel":"gering");
-  if (mode === "wartet") $("sConf").innerHTML = '<i class="dot' + (startHits ? ' warn' : '') + '"></i>wartet ' + (startHits ? startHits + "/" + START_NEED : "");
+  if (mode === "wartet"){ $("sConf").innerHTML = '<i class="dot' + (startHits ? ' warn' : '') + '"></i>wartet ' + startHits + "/" + START_NEED;
+    $("sPos").textContent = "Erkennung"; $("sTempo").textContent = lastStartCost < 1 ? Math.round(lastStartCost*1000) : "–";
+    $("sLag").textContent = lastDecoy ? Math.round(lastDecoy*1000) : "–"; }
   window.__tf = {mode, startCost: lastStartCost, startHits, dark, pos, tempo, conf, video: vid.currentTime, rate: vid.playbackRate, started};
 }
 
