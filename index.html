@@ -362,17 +362,31 @@ function drawLevel(db, loud){
 
 // ---------- Mikro ----------
 let liveMap = null, noiseFloor = -60;
+let micStream = null;
+function stopMic(){
+  if (mode === "läuft" && !confirm("Das Video läuft gerade. Mikro trotzdem stoppen?")) return;
+  clearInterval(timer); timer = null;
+  try { micStream?.getTracks().forEach(t => t.stop()); } catch(e){}
+  try { audioCtx?.close(); } catch(e){}
+  micStream = null; audioCtx = null; analyser = null;
+  try { wakeLock?.release(); } catch(e){} wakeLock = null;
+  mode = "aus"; blackNow(); started = false; pos = -1;
+  $("micBtn").textContent = "Mikro starten"; $("micBtn").classList.add("primary");
+  $("restart").disabled = true; $("stop").disabled = true; $("search").disabled = true;
+  say("Mikro ist aus. Zum Weitermachen „Mikro starten“ tippen.");
+}
 async function startMic(){
+  if (analyser) return stopMic();
   try{
-    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
     audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-    const src = audioCtx.createMediaStreamSource(stream);
+    const src = audioCtx.createMediaStreamSource(micStream);
     analyser = audioCtx.createAnalyser(); analyser.fftSize = LIVE_FFT; analyser.smoothingTimeConstant = 0;
     src.connect(analyser);
     freqBuf = new Float32Array(analyser.frequencyBinCount);
     liveMap = binMap(LIVE_FFT, audioCtx.sampleRate);
     timer = setInterval(update, HOP*1000);
-    $("micBtn").textContent = "Mikro läuft"; $("micBtn").disabled = true; $("micBtn").classList.remove("primary");
+    $("micBtn").textContent = "■ Mikro stoppen"; $("micBtn").classList.remove("primary");
     mode = "bereit";
     if (ref){ $("restart").disabled = false; $("search").disabled = false; blackNow(); vid.currentTime = 0;
       say("Mikro läuft, Bild ist schwarz. Kurz vor dem Einsatz ▶ Start tippen."); }
