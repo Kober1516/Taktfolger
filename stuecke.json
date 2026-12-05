@@ -12,17 +12,17 @@
    "id": "shiny_ultra",
    "name": "Shiny Ultra",
    "type": "image",
-   "file": "bilder/shiny_ultra.jpg",
+   "file": "titel_shiny_ultra.jpg",
    "order": 1,
-   "version": 1
+   "version": 3
   },
   {
    "id": "carrickfergus",
    "name": "Carrickfergus",
    "type": "image",
-   "file": "neu_carrickfergus.jpg",
+   "file": "titel_carrickfergus.jpg",
    "order": 2,
-   "version": 2
+   "version": 3
   },
   {
    "id": "lotd",
@@ -48,9 +48,9 @@
    "id": "cassiopeia",
    "name": "Cassiopeia",
    "type": "image",
-   "file": "neu_cassiopeia.jpg",
+   "file": "titel_cassiopeia.jpg",
    "order": 5,
-   "version": 2
+   "version": 3
   },
   {
    "id": "ludlows",
@@ -65,33 +65,33 @@
    "id": "two_movements",
    "name": "Two Movements",
    "type": "image",
-   "file": "neu_two_movements.jpg",
+   "file": "titel_two_movements.jpg",
    "order": 7,
-   "version": 2
+   "version": 3
   },
   {
    "id": "afach_scheen",
-   "name": "Afach scheen",
+   "name": "Anfoch Schen",
    "type": "image",
-   "file": "neu_afach_scheen.jpg",
+   "file": "titel_afach_scheen.jpg",
    "order": 8,
-   "version": 2
+   "version": 3
   },
   {
    "id": "we_are_the_world",
    "name": "We Are the World",
    "type": "image",
-   "file": "neu_we_are_the_world.jpg",
+   "file": "titel_we_are_the_world.jpg",
    "order": 9,
-   "version": 2
+   "version": 3
   },
   {
    "id": "o_sanctissima",
    "name": "Zugabe: O Sanctissima",
    "type": "image",
-   "file": "neu_o_sanctissima.jpg",
+   "file": "titel_o_sanctissima.jpg",
    "order": 10,
-   "version": 2
+   "version": 3
   },
   {
    "id": "danke",
