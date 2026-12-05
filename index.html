@@ -203,7 +203,10 @@ function armStart(){
     if (mode === "bild"){ if (isDirect()) goDirect(); return; }
     mode = "bild"; fadeIn(); $("stop").disabled = false; say("Bild ist auf dem Beamer. „■ Stopp“ / Esc blendet zurück zum Pausenbild."); return; }
   if (!ref) return;
-  if (!analyser){ say("Für Videos erst „Mikro starten“."); return; }
+  if (!analyser || !$("auto").checked){ // Ohne Mikro / ohne Automatik: Video startet sofort im Originaltempo
+    if (mode === "läuft") return;
+    blackNow(); $("stop").disabled = false; beginRun(firstMusicFrame());
+    say("Video läuft im Originaltempo (ohne Mikro). Enter genau beim Einsatz drücken – Esc = zurück zum Pausenbild."); return; }
   if (mode === "wartet"){ beginRun(0); return; } // zweites Tippen: sofort von vorne starten
   blackNow(); pos = 0; hist = []; tempo = 1; conf = 0; started = false; onsetCount = 0; live = [];
   vid.playbackRate = 1; vid.currentTime = 0;
@@ -628,7 +631,8 @@ $("stop").addEventListener("click", () => endPiece("Gestoppt – Pausenbild. Fü
 $("pauseOn").addEventListener("change", updPause);
 $("search").addEventListener("click", () => { if (!analyser || !ref) return; mode = "läuft"; pos = -1; hist = []; started = false; fadeIn(); vid.pause(); say("Suche die Stelle im ganzen Stück …"); });
 function onKey(e){ // Presenter-Klicker / Tastatur
-  if (e.target.tagName === "INPUT") return;
+  if (e.target.tagName === "INPUT" && !["checkbox","file","button","range"].includes(e.target.type)) return; // Häkchen dürfen Tasten nicht schlucken
+  if (e.target.blur && e.target !== document.body && e.target.tagName !== "INPUT") e.target.blur();
   if ([" ","Enter","ArrowRight","PageDown"].includes(e.key)){ e.preventDefault(); if (mode !== "läuft") armStart(); }
   else if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); if (mode === "läuft" || mode === "wartet" || !pieces.length) return;
     const i = pieces.findIndex(p => p.id === current); const j = Math.max(0, Math.min(pieces.length-1, i + (e.key === "ArrowDown" ? 1 : -1)));
@@ -638,6 +642,7 @@ function onKey(e){ // Presenter-Klicker / Tastatur
   else if (["Escape","ArrowLeft","PageUp","."].includes(e.key)){ e.preventDefault(); if (mode === "läuft" || mode === "wartet" || mode === "bild") endPiece("Gestoppt – Pausenbild. Für den nächsten Durchlauf ▶ Start."); }
 }
 document.addEventListener("keydown", onKey);
+document.addEventListener("change", e => { if (e.target.type === "checkbox") e.target.blur(); });
 $("auto").addEventListener("change", () => { if (!$("auto").checked) vid.playbackRate = 1; });
 $("fsBtn").addEventListener("click", async () => {
   const st = $("stage");
