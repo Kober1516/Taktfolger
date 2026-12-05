@@ -20,9 +20,9 @@
    "id": "carrickfergus",
    "name": "Carrickfergus",
    "type": "image",
-   "file": "bilder/carrickfergus.jpg",
+   "file": "neu_carrickfergus.jpg",
    "order": 2,
-   "version": 1
+   "version": 2
   },
   {
    "id": "lotd",
@@ -48,9 +48,9 @@
    "id": "cassiopeia",
    "name": "Cassiopeia",
    "type": "image",
-   "file": "bilder/cassiopeia.jpg",
+   "file": "neu_cassiopeia.jpg",
    "order": 5,
-   "version": 1
+   "version": 2
   },
   {
    "id": "ludlows",
@@ -65,33 +65,33 @@
    "id": "two_movements",
    "name": "Two Movements",
    "type": "image",
-   "file": "bilder/two_movements.jpg",
+   "file": "neu_two_movements.jpg",
    "order": 7,
-   "version": 1
+   "version": 2
   },
   {
    "id": "afach_scheen",
    "name": "Afach scheen",
    "type": "image",
-   "file": "bilder/afach_scheen.jpg",
+   "file": "neu_afach_scheen.jpg",
    "order": 8,
-   "version": 1
+   "version": 2
   },
   {
    "id": "we_are_the_world",
    "name": "We Are the World",
    "type": "image",
-   "file": "bilder/we_are_the_world.jpg",
+   "file": "neu_we_are_the_world.jpg",
    "order": 9,
-   "version": 1
+   "version": 2
   },
   {
    "id": "o_sanctissima",
    "name": "Zugabe: O Sanctissima",
    "type": "image",
-   "file": "bilder/o_sanctissima.jpg",
+   "file": "neu_o_sanctissima.jpg",
    "order": 10,
-   "version": 1
+   "version": 2
   },
   {
    "id": "danke",
