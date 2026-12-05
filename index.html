@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Taktfolger</title>
+<title>Kirchenkonzert MVO 2026</title>
 <style>
 /* Bühnenpult: dunkle Bühne, Video oben, Pult darunter. Eine Optik (Konzertsaal dunkel). */
 :root{
@@ -74,7 +74,7 @@ details p{margin:.4em 0}
 </head>
 <body>
 <main>
-  <h1>Taktfolger <small>Video folgt dem Orchester</small></h1>
+  <h1>Kirchenkonzert MVO 2026 <small>Musikverein Ohmenhausen</small></h1>
 
   <div class="stage" id="stage">
     <video id="vid" playsinline muted preload="auto"></video>
@@ -677,7 +677,7 @@ $("beamBtn").addEventListener("click", () => {
   pop = window.open("", "taktfolger-beamer", "popup,width=960,height=560");
   if (!pop){ say("Das Beamer-Fenster wurde vom Browser blockiert – bitte Pop-ups für diese Seite erlauben."); return; }
   const d = pop.document; d.open();
-  d.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Taktfolger – Beamer</title><style>' + document.querySelector("style").textContent +
+  d.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Kirchenkonzert MVO 2026 – Beamer</title><style>' + document.querySelector("style").textContent +
     'html,body{margin:0;padding:0!important;height:100%;background:#000;overflow:hidden}body{cursor:none}' +
     '#hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;color:#bbb;background:rgba(0,0,0,.7);font:16px system-ui,sans-serif;padding:10px 16px;border-radius:8px;text-align:center;cursor:default}' +
     ':fullscreen #hint{display:none}</style></head><body><div id="hint">Dieses Fenster auf den Beamer ziehen und hier doppelklicken = Vollbild.<br>Bedienung im Hauptfenster auf dem Laptop.</div></body></html>');
