@@ -57,6 +57,18 @@ details p{margin:.4em 0}
 .prog .empty-note{color:var(--muted);font-size:13px;padding:4px 0}
 .stage.fs{position:fixed;inset:0;z-index:50;border-radius:0;aspect-ratio:auto}
 .stage .exitfs{position:absolute;right:8px;top:8px;opacity:.25;display:none}
+.stage .pic{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.black .pauseimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s ease}
+.black.withpause .pauseimg{opacity:1}
+.stage.beam{position:fixed;inset:0;border-radius:0;aspect-ratio:auto;max-width:none}
+.pv{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:16/9;max-width:100%}
+.pv canvas{width:100%;height:100%;border-radius:0;background:#000}
+.pv .tag{position:absolute;left:8px;top:6px;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:6px}
+.prog li.kind-image .pick small::before{content:"Bild"}
+@media (min-width:1000px){
+  main.beaming{max-width:1500px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"h h" "pv prog" "ctl prog";align-items:start}
+  main.beaming h1{grid-area:h} main.beaming #pvBox{grid-area:pv} main.beaming #progPanel{grid-area:prog} main.beaming #ctlPanel{grid-area:ctl}
+}
 .stage.fs .exitfs{display:block}
 </style>
 </head>
@@ -66,30 +78,37 @@ details p{margin:.4em 0}
 
   <div class="stage" id="stage">
     <video id="vid" playsinline muted preload="auto"></video>
+    <img class="pic" id="pic" alt="" hidden>
     <div class="empty" id="empty">Wähle unten ein Stück aus dem Programm.</div>
-    <div class="black" id="black"></div>
+    <div class="black" id="black"><img class="pauseimg" id="pauseImg" alt=""></div>
     <button class="exitfs" id="exitfs">✕</button>
   </div>
+  <div id="stageSlot" hidden></div>
+  <div class="pv" id="pvBox" hidden><canvas id="pv" width="640" height="360"></canvas><span class="tag">Beamer-Ansicht</span></div>
 
-  <div class="panel">
+  <div class="panel" id="progPanel">
     <div class="row" style="justify-content:space-between">
       <b>Programm</b>
-      <label class="btn" id="addLbl">+ Stück hinzufügen<input type="file" id="file" accept="video/*"></label>
+      <span class="row"><label class="btn" id="pauseLbl">Pausenbild wählen<input type="file" id="pauseFile" accept="image/*"></label>
+      <label class="btn" id="addLbl">+ Stück / Bild hinzufügen<input type="file" id="file" accept="video/*,image/*"></label></span>
     </div>
     <ol class="prog" id="prog"></ol>
     <div class="msg" id="storeInfo"></div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="ctlPanel">
     <div class="row">
       <button id="micBtn" class="primary">Mikro starten</button>
       <button id="restart" class="go" disabled>▶ Start</button>
       <button id="stop" disabled>■ Stopp</button>
       <button id="search" disabled>Neu suchen</button>
       <button id="fsBtn" disabled>Vollbild</button>
+      <button id="beamBtn">Beamer-Fenster öffnen</button>
     </div>
     <div class="row">
       <label class="toggle"><input type="checkbox" id="auto" checked> Automatik (Video folgt dem Tempo)</label>
+      <label class="toggle"><input type="checkbox" id="pauseOn" checked> Pausenbild zwischen den Stücken</label>
+      <label class="toggle"><input type="checkbox" id="autoNext" checked> Danach nächstes Stück vorwählen</label>
     </div>
     <div class="msg" id="msg">Stück wählen, dann Mikro starten.</div>
     <div class="stats">
@@ -103,8 +122,11 @@ details p{margin:.4em 0}
       <summary>Anleitung</summary>
       <p>Einmalig: „+ Stück hinzufügen“ und das Video wählen (mit der Aufnahme als Ton). Die App analysiert den Ton und speichert Video und Analyse dauerhaft auf dem Gerät – danach braucht sie kein Internet mehr.</p>
       <p>Im Konzert: „Mikro starten“ (einmal), Stück im Programm antippen, „▶ Start“ – das darf auch lange vorher sein. Die App hört zu und startet das Video erst, wenn sie den Anfang des Stücks erkennt; Ansagen, Applaus und andere Stücke ignoriert sie. Nochmal „▶ Start“ tippen = sofort von vorne starten.</p>
-      <p>Hört ihr auf zu spielen, wird das Bild nach ein paar Sekunden schwarz (am Schluss des Stücks schon nach ca. 1,5 s). Danach reagiert die App nicht mehr auf Applaus – für den nächsten Durchlauf wieder „▶ Start“. „■ Stopp“ macht sofort schwarz.</p>
-      <p>Mit einem Presenter-Klicker oder einer Tastatur: Leertaste / Enter / Pfeil rechts = Start, Esc / Pfeil links = Stopp, Pfeil runter / hoch = nächstes / voriges Stück, Ziffern 1–9 = Stück direkt.</p>
+      <p>Hört ihr mitten im Stück auf zu spielen, wird das Bild nach ein paar Sekunden schwarz und kommt beim Weiterspielen zurück. Am Schluss des Stücks blendet es nach ca. 1,5 s zum Pausenbild; danach reagiert die App nicht mehr auf Applaus und wählt das nächste Stück vor. „■ Stopp“ blendet sofort zum Pausenbild.</p>
+      <p>Bilder: Ein Bild im Programm zeigt bei „▶ Start“ einfach das Bild (weich eingeblendet, kein Mikro nötig), „■ Stopp“ blendet zurück zum Pausenbild.</p>
+      <p>Pausenbild: Zwischen den Stücken (für Moderation) zeigt der Beamer statt Schwarz das Pausenbild. Taste B = umschalten zwischen Pausenbild und ganz schwarz.</p>
+      <p>Laptop am Beamer: „Beamer-Fenster öffnen“, das neue Fenster auf den Beamer ziehen und dort doppelklicken (Vollbild). Hier im Hauptfenster siehst du dann klein, was gerade auf dem Beamer ist. Windows-Taste + P → „Erweitern“.</p>
+      <p>Tastatur / Presenter: Enter / Leertaste / Pfeil rechts = Start, Esc / Pfeil links = Stopp, Pfeil runter / hoch = nächstes / voriges Stück, Ziffern 1–9 = Stück direkt, B = Pausenbild / schwarz.</p>
       <p>„Neu suchen“: App sucht die Stelle im ganzen Stück neu (falls sie sich verlaufen hat).</p>
       <p>Handy nah an die Musiker legen, nicht in die Hosentasche. Bildschirm bleibt an, solange die App läuft.</p>
     </details>
@@ -124,7 +146,8 @@ const MIN_WIN = 15;         // Mindestens 1,5 s hören bevor erkannt wird
 const FMIN = 70, FMAX = 4200;
 const LATENCY = 0.15;       // Ausgleich Fenster-/Verarbeitungsverzögerung (s)
 
-const $ = id => document.getElementById(id);
+const __st = document.getElementById("stage"); // Bühne kann ins Beamer-Fenster wandern
+const $ = id => document.getElementById(id) || __st.querySelector("#" + id);
 const vid = $("vid"), msg = $("msg");
 let ref = null;             // Array<Float32Array(12)> Referenz-Chroma
 let refEnergy = null;
@@ -142,8 +165,12 @@ function fadeOut(msgText){ if (!dark){ dark = true; $("black").classList.add("on
   clearTimeout(darkTimer); darkTimer = setTimeout(() => { if (dark) vid.pause(); }, 2600); }
   if (msgText) say(msgText); }
 function fadeIn(){ if (!dark) return; dark = false; clearTimeout(darkTimer); $("black").classList.remove("on"); }
-function blackNow(){ dark = true; clearTimeout(darkTimer); const b=$("black"); b.style.transition="none"; b.classList.add("on"); void b.offsetWidth; b.style.transition=""; vid.pause(); }
-function endPiece(text){ mode = "ende"; fadeOut(text || "Stück zu Ende – Bild schwarz. Für den nächsten Durchlauf ▶ Start."); $("stop").disabled = true; }
+function blackNow(){ updPause(); dark = true; clearTimeout(darkTimer); const b=$("black"); b.style.transition="none"; b.classList.add("on"); void b.offsetWidth; b.style.transition=""; vid.pause(); }
+let nextTimer = null;
+function endPiece(text){ mode = "ende"; updPause(); fadeOut(text || "Stück zu Ende – Pausenbild. Für den nächsten Durchlauf ▶ Start."); $("stop").disabled = true;
+  clearTimeout(nextTimer);
+  if ($("autoNext").checked) nextTimer = setTimeout(() => { if (mode !== "ende") return;
+    const i = pieces.findIndex(p => p.id === current); if (i >= 0 && i < pieces.length - 1) selectPiece(pieces[i+1].id, true); }, 2800); }
 const START_WIN = 40, START_SPAN = 90, START_COST = 0.15, START_NEED = 5, START_RATIO = 0.8;
 let lastDecoy = 0;
 let startTick = 0, startHits = 0, startLast = 0, lastStartCost = 1, startFrom = 0;
@@ -154,7 +181,10 @@ function beginRun(p){
   say("Stück erkannt – Video läuft und folgt eurem Tempo.");
 }
 function armStart(){
-  if (!analyser || !ref) return;
+  if (curKind === "image"){ if (!current || mode === "bild") return;
+    mode = "bild"; fadeIn(); $("stop").disabled = false; say("Bild ist auf dem Beamer. „■ Stopp“ / Esc blendet zurück zum Pausenbild."); return; }
+  if (!ref) return;
+  if (!analyser){ say("Für Videos erst „Mikro starten“."); return; }
   if (mode === "wartet"){ beginRun(0); return; } // zweites Tippen: sofort von vorne starten
   blackNow(); pos = 0; hist = []; tempo = 1; conf = 0; started = false; onsetCount = 0; live = [];
   vid.playbackRate = 1; vid.currentTime = 0;
@@ -163,6 +193,9 @@ function armStart(){
 }
 
 const say = t => { msg.textContent = t; };
+const pic = $("pic"), pauseImg = $("pauseImg");
+let curKind = "video", hasPause = false;
+function updPause(){ $("black").classList.toggle("withpause", hasPause && $("pauseOn").checked); }
 const fmt = s => { if (!(s >= 0)) return "–"; const m = Math.floor(s/60), x = Math.floor(s%60); return m + ":" + String(x).padStart(2,"0"); };
 
 // ---------- FFT ----------
@@ -262,7 +295,7 @@ function update(){
   const loudCount = live.reduce((n,f)=>n+(f.loud?1:0),0);
   if (!loud){ if(!silentSince) silentSince = now; } else silentSince = 0;
 
-  if (mode === "bereit" || mode === "ende" || mode === "aus"){ showStats(); return; }
+  if (mode === "bereit" || mode === "ende" || mode === "aus" || mode === "bild"){ showStats(); return; }
   if (mode === "wartet"){
     // Start nur, wenn die Musik zum Anfang DIESES Stücks passt (nicht bei Ansage, Applaus oder anderen Stücken)
     const recent = live.slice(-START_WIN);
@@ -332,7 +365,7 @@ function steerVideo(now){
   const nearEnd = pos*HOP >= musicEnd - 15; // letzte 15 s Musik im Stück
   if (mode !== "läuft") return;
   if (nearEnd && (silentFor > END_SILENCE || vid.currentTime >= musicEnd + 0.5)) { endPiece(); return; }
-  if (silentFor > PAUSE_SILENCE) { fadeOut("Pause erkannt – Bild schwarz. Spielt ihr weiter, kommt es von selbst zurück."); return; }
+  if (silentFor > PAUSE_SILENCE) { $("black").classList.remove("withpause"); fadeOut("Pause erkannt – Pausenbild. Spielt ihr weiter, kommt es von selbst zurück."); return; }
   if (dark){ if (!silentSince && conf > 0.3) { fadeIn(); say("Läuft – Video folgt eurem Tempo."); } else return; }
   if (!$("auto").checked){ if (vid.paused && started) vid.play().catch(()=>{}); vid.playbackRate = 1; return; }
   if (!started){ started = true; vid.currentTime = target; vid.play().catch(()=>{}); return; }
@@ -395,7 +428,8 @@ async function startMic(){
     $("micBtn").textContent = "■ Mikro stoppen"; $("micBtn").classList.remove("primary");
     mode = "bereit";
     if (ref){ $("restart").disabled = false; $("search").disabled = false; blackNow(); vid.currentTime = 0;
-      say("Mikro läuft, Bild ist schwarz. Kurz vor dem Einsatz ▶ Start tippen."); }
+      say("Mikro läuft, Beamer zeigt Pausenbild. Kurz vor dem Einsatz ▶ Start tippen."); }
+    else if (current){ say("Mikro läuft. ▶ Start / Enter blendet das Bild ein."); }
     else say("Mikro läuft. Jetzt ein Stück im Programm antippen.");
     try { wakeLock = await navigator.wakeLock?.request("screen"); } catch(e){}
   } catch(e){
@@ -419,15 +453,19 @@ const dbDel = id => tx("readwrite", st => st.delete(id));
 
 let pieces = [], current = null, busy = false;
 async function refreshProg(){
-  try { pieces = (await dbAll()).map(p => ({id:p.id, name:p.name, order:p.order, dur:p.dur})).sort((a,b)=>a.order-b.order); }
+  try { const all = await dbAll();
+    const pr = all.find(p => p.kind === "pause");
+    if (pr){ if (!hasPause || pauseImg.dataset.v !== String(pr.added)){ if (pauseImg.src) URL.revokeObjectURL(pauseImg.src); pauseImg.src = URL.createObjectURL(pr.blob); pauseImg.dataset.v = String(pr.added); } hasPause = true; } else hasPause = false;
+    updPause();
+    pieces = all.filter(p => p.kind !== "pause").map(p => ({id:p.id, name:p.name, order:p.order, dur:p.dur, kind:p.kind || "video"})).sort((a,b)=>a.order-b.order); }
   catch(e){ pieces = []; say("Speicher nicht verfügbar: " + (e.message||e)); }
   const ol = $("prog"); ol.innerHTML = "";
   if (!pieces.length){ const li = document.createElement("li"); li.className = "empty-note"; li.textContent = "Noch keine Stücke. Mit „+ Stück hinzufügen“ ein Video laden."; ol.append(li); }
   pieces.forEach((p, i) => {
-    const li = document.createElement("li"); if (p.id === current) li.className = "active";
+    const li = document.createElement("li"); li.className = (p.id === current ? "active " : "") + "kind-" + p.kind;
     const b = document.createElement("button"); b.className = "pick";
     const n = document.createElement("span"); n.textContent = (i+1) + ". " + p.name;
-    const d = document.createElement("small"); d.textContent = fmt(p.dur);
+    const d = document.createElement("small"); d.textContent = p.kind === "image" ? "" : fmt(p.dur);
     b.append(n, d); b.onclick = () => selectPiece(p.id);
     const up = document.createElement("button"); up.className = "mini"; up.textContent = "↑"; up.title = "nach oben"; up.disabled = i === 0;
     up.onclick = () => movePiece(i, -1);
@@ -449,12 +487,28 @@ async function movePiece(i, dir){
   const a = await dbGet(pieces[i].id), b = await dbGet(pieces[j].id);
   [a.order, b.order] = [b.order, a.order]; await dbPut(a); await dbPut(b); refreshProg();
 }
-function unloadPiece(){ current = null; ref = null; vid.removeAttribute("src"); vid.load(); $("empty").hidden = false;
+function unloadPiece(){ current = null; ref = null; vid.removeAttribute("src"); vid.load(); pic.hidden = true; pic.removeAttribute("src"); $("empty").hidden = false;
   $("restart").disabled = true; $("search").disabled = true; }
-async function selectPiece(id){
-  if (busy) return;
+let selecting = false;
+async function selectPiece(id, quiet){
+  if (busy || selecting) return;
   if (mode === "läuft" && !confirm("Das Video läuft gerade. Wirklich zum anderen Stück wechseln?")) return;
   const r = await dbGet(id); if (!r) return;
+  selecting = true; clearTimeout(nextTimer);
+  try {
+  if (!dark){ fadeOut(); await new Promise(res => setTimeout(res, 2700)); } // erst weich ausblenden
+  blackNow();
+  if (r.kind === "image"){
+    curKind = "image"; current = id; ref = null;
+    if (pic.src) URL.revokeObjectURL(pic.src);
+    pic.src = URL.createObjectURL(r.blob); pic.hidden = false; $("empty").hidden = true;
+    vid.removeAttribute("src"); vid.load();
+    mode = analyser ? "bereit" : "aus"; started = false; pos = -1;
+    $("restart").disabled = false; $("search").disabled = true; $("stop").disabled = true; $("fsBtn").disabled = false;
+    say("„" + r.name + "“ (Bild) bereit – mit ▶ Start / Enter einblenden.");
+    refreshProg(); return;
+  }
+  curKind = "video"; pic.hidden = true;
   if (vid.src) URL.revokeObjectURL(vid.src);
   vid.src = URL.createObjectURL(r.blob); $("empty").hidden = true;
   const fl = r.chroma; ref = [];
@@ -463,11 +517,22 @@ async function selectPiece(id){
   current = id; pos = -1; hist = []; started = false; tempo = 1; conf = 0;
   $("fsBtn").disabled = false;
   if (analyser){ mode = "bereit"; blackNow(); vid.currentTime = 0; $("restart").disabled = false; $("search").disabled = false; $("stop").disabled = true;
-    say("„" + r.name + "“ bereit – Bild ist schwarz. Kurz vor dem Einsatz ▶ Start."); }
-  else say("„" + r.name + "“ geladen. Jetzt Mikro starten.");
+    say("„" + r.name + "“ bereit – Beamer zeigt Pausenbild. Kurz vor dem Einsatz ▶ Start."); }
+  else { mode = "aus"; $("restart").disabled = false; say("„" + r.name + "“ geladen. Jetzt Mikro starten."); }
   refreshProg();
+  } finally { selecting = false; }
+}
+async function addImage(f, opts = {}){
+  try { try { await navigator.storage?.persist?.(); } catch(e){}
+    const name = opts.name || f.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ");
+    const id = opts.id || ((opts.kind === "pause" ? "pause" : "i") + Date.now());
+    const order = opts.order ?? (pieces.length ? Math.max(...pieces.map(p => p.order)) + 1 : 0);
+    await dbPut({id, name, order, kind: opts.kind || "image", blob: f, type: f.type || "image/jpeg", version: opts.version || 0, dur: 0, added: Date.now()});
+    await refreshProg(); say(opts.kind === "pause" ? "Pausenbild gespeichert." : "Bild „" + name + "“ ist jetzt im Programm.");
+  } catch(e){ say("Konnte das Bild nicht übernehmen: " + (e.message||e)); }
 }
 async function addPiece(f, opts = {}){
+  if ((f.type || "").startsWith("image/") || opts.kind === "image") return addImage(f, opts);
   busy = true; $("addLbl").style.opacity = .4;
   try {
     try { await navigator.storage?.persist?.(); } catch(e){}
@@ -488,6 +553,10 @@ async function addPiece(f, opts = {}){
 
 // ---------- Bedienung ----------
 $("file").addEventListener("change", ev => { const f = ev.target.files[0]; ev.target.value = ""; if (f && !busy) addPiece(f); });
+$("pauseFile").addEventListener("change", async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  for (const p of (await dbAll()).filter(p => p.kind === "pause")) await dbDel(p.id);
+  try { localStorage.setItem("tf-ownpause", "1"); } catch(e){}
+  await addImage(f, {kind: "pause", name: "Pausenbild"}); });
 // Mitgelieferte Stücke (stuecke.json + Videoteile im Repo) einmalig in die App laden
 async function loadBundled(){
   let list;
@@ -497,7 +566,17 @@ async function loadBundled(){
   for (const b of list){
     const id = "b-" + b.id; if (skip.includes(id)) continue;
     const have = await dbGet(id).catch(() => null);
-    if (have && (have.version || 0) >= b.version) continue;
+    if (b.type === "pause"){ try { if (localStorage.getItem("tf-ownpause")) continue; } catch(e){} }
+    if (have && (have.version || 0) >= b.version){
+      if (b.type !== "pause" && have.order !== b.order){ have.order = b.order; await dbPut(have); await refreshProg(); }
+      continue; }
+    if (b.type === "image" || b.type === "pause"){
+      try { const r = await fetch(b.file, {cache: "no-store"}); if (!r.ok) throw new Error(r.status);
+        const blob = await r.blob();
+        if (b.type === "pause") for (const p of (await dbAll()).filter(p => p.kind === "pause")) await dbDel(p.id);
+        await addImage(new Blob([blob], {type: "image/jpeg"}), {id, name: b.name, order: b.order, version: b.version, kind: b.type === "pause" ? "pause" : "image"});
+      } catch(e){ say("Konnte „" + b.name + "“ nicht laden: " + (e.message||e)); }
+      continue; }
     while (busy) await new Promise(r => setTimeout(r, 500));
     busy = true;
     try {
@@ -506,7 +585,7 @@ async function loadBundled(){
         say("Lade „" + b.name + "“ in die App … Teil " + i + " von " + b.parts);
         const r = await fetch(b.file + "-" + i + ".bin", {cache: "no-store"});
         if (!r.ok) throw new Error("Teil " + i + " fehlt (" + r.status + ")");
-        parts.push(await r.blob());
+        const pb = await r.blob(); parts.push(b.hdr ? pb.slice(b.hdr) : pb); // hdr: Schutz-Vorspann je Teil abschneiden
       }
       const blob = new Blob(parts, {type: "video/mp4"});
       if (b.size && blob.size !== b.size) throw new Error("Datei unvollständig");
@@ -516,28 +595,81 @@ async function loadBundled(){
     } catch(e){ busy = false; say("Konnte „" + b.name + "“ nicht laden: " + (e.message||e)); }
   }
 }
-refreshProg().then(loadBundled);
+blackNow(); // Beamer zeigt von Anfang an das Pausenbild (bzw. schwarz)
+refreshProg().then(loadBundled).then(() => { if (!current && pieces.length) selectPiece(pieces[0].id, true); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("micBtn").addEventListener("click", startMic);
 vid.addEventListener("ended", () => { if (mode === "läuft") endPiece(); });
 $("restart").addEventListener("click", armStart);
-$("stop").addEventListener("click", () => endPiece("Gestoppt – Bild schwarz. Für den nächsten Durchlauf ▶ Start."));
+$("stop").addEventListener("click", () => endPiece("Gestoppt – Pausenbild. Für den nächsten Durchlauf ▶ Start."));
+$("pauseOn").addEventListener("change", updPause);
 $("search").addEventListener("click", () => { if (!analyser || !ref) return; mode = "läuft"; pos = -1; hist = []; started = false; fadeIn(); vid.pause(); say("Suche die Stelle im ganzen Stück …"); });
-document.addEventListener("keydown", e => { // Presenter-Klicker / Tastatur
+function onKey(e){ // Presenter-Klicker / Tastatur
   if (e.target.tagName === "INPUT") return;
   if ([" ","Enter","ArrowRight","PageDown"].includes(e.key)){ e.preventDefault(); if (mode !== "läuft") armStart(); }
-  else if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); if (mode === "läuft" || !pieces.length) return;
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); if (mode === "läuft" || mode === "wartet" || !pieces.length) return;
     const i = pieces.findIndex(p => p.id === current); const j = Math.max(0, Math.min(pieces.length-1, i + (e.key === "ArrowDown" ? 1 : -1)));
     if (pieces[j] && pieces[j].id !== current) selectPiece(pieces[j].id); }
-  else if (/^[1-9]$/.test(e.key)){ const p = pieces[+e.key - 1]; if (p && mode !== "läuft") selectPiece(p.id); }
-  else if (["Escape","ArrowLeft","PageUp","b","."].includes(e.key)){ e.preventDefault(); if (mode === "läuft" || mode === "wartet") endPiece("Gestoppt – Bild schwarz. Für den nächsten Durchlauf ▶ Start."); }
-});
+  else if (/^[1-9]$/.test(e.key)){ const p = pieces[+e.key - 1]; if (p && mode !== "läuft" && mode !== "wartet") selectPiece(p.id); }
+  else if (["b","B"].includes(e.key)){ e.preventDefault(); $("pauseOn").checked = !$("pauseOn").checked; updPause(); }
+  else if (["Escape","ArrowLeft","PageUp","."].includes(e.key)){ e.preventDefault(); if (mode === "läuft" || mode === "wartet" || mode === "bild") endPiece("Gestoppt – Pausenbild. Für den nächsten Durchlauf ▶ Start."); }
+}
+document.addEventListener("keydown", onKey);
 $("auto").addEventListener("change", () => { if (!$("auto").checked) vid.playbackRate = 1; });
 $("fsBtn").addEventListener("click", async () => {
   const st = $("stage");
   try { await st.requestFullscreen(); } catch(e){ st.classList.add("fs"); }
 });
 $("exitfs").addEventListener("click", () => { $("stage").classList.remove("fs"); if (document.fullscreenElement) document.exitFullscreen(); });
+// ---------- Beamer-Fenster (Laptop mit zweitem Bildschirm) ----------
+let pop = null, pvTimer = null;
+const pv = $("pv"), pvg = pv.getContext("2d");
+function drawContain(src, w, h, alpha){
+  if (!w || !h) return; const s = Math.min(pv.width/w, pv.height/h), dw = w*s, dh = h*s;
+  pvg.globalAlpha = alpha; pvg.drawImage(src, (pv.width-dw)/2, (pv.height-dh)/2, dw, dh); pvg.globalAlpha = 1;
+}
+function drawPreview(){
+  if (!pop || pop.closed){ stageBack(); return; }
+  pvg.fillStyle = "#000"; pvg.fillRect(0, 0, pv.width, pv.height);
+  try {
+    if (curKind === "image"){ if (!pic.hidden && pic.naturalWidth) drawContain(pic, pic.naturalWidth, pic.naturalHeight, 1); }
+    else if (vid.readyState >= 2) drawContain(vid, vid.videoWidth, vid.videoHeight, 1);
+    const cs = pop.getComputedStyle($("black")), ob = parseFloat(cs.opacity) || 0;
+    if (ob > 0.001){ pvg.globalAlpha = ob; pvg.fillStyle = "#000"; pvg.fillRect(0, 0, pv.width, pv.height); pvg.globalAlpha = 1;
+      const op = parseFloat(pop.getComputedStyle(pauseImg).opacity) || 0;
+      if (op > 0.001 && pauseImg.naturalWidth) drawContain(pauseImg, pauseImg.naturalWidth, pauseImg.naturalHeight, ob*op); }
+  } catch(e){}
+}
+function stageBack(){
+  clearInterval(pvTimer); pvTimer = null;
+  const node = stageNode; if (node && node.ownerDocument !== document){ const playing = !vid.paused;
+    $("stageSlot").before(document.adoptNode(node)); if (playing) vid.play().catch(()=>{}); }
+  node && node.classList.remove("beam"); pop = null;
+  $("pvBox").hidden = true; document.querySelector("main").classList.remove("beaming"); $("beamBtn").textContent = "Beamer-Fenster öffnen"; $("fsBtn").hidden = false;
+}
+const stageNode = $("stage");
+$("beamBtn").addEventListener("click", () => {
+  if (pop && !pop.closed){ pop.close(); stageBack(); return; }
+  pop = window.open("", "taktfolger-beamer", "popup,width=960,height=560");
+  if (!pop){ say("Das Beamer-Fenster wurde vom Browser blockiert – bitte Pop-ups für diese Seite erlauben."); return; }
+  const d = pop.document; d.open();
+  d.write('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Taktfolger – Beamer</title><style>' + document.querySelector("style").textContent +
+    'html,body{margin:0;padding:0!important;height:100%;background:#000;overflow:hidden}body{cursor:none}' +
+    '#hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;color:#bbb;background:rgba(0,0,0,.7);font:16px system-ui,sans-serif;padding:10px 16px;border-radius:8px;text-align:center;cursor:default}' +
+    ':fullscreen #hint{display:none}</style></head><body><div id="hint">Dieses Fenster auf den Beamer ziehen und hier doppelklicken = Vollbild.<br>Bedienung im Hauptfenster auf dem Laptop.</div></body></html>');
+  d.close();
+  const playing = !vid.paused;
+  stageNode.classList.remove("fs"); stageNode.classList.add("beam");
+  d.body.appendChild(d.adoptNode(stageNode));
+  if (playing) vid.play().catch(()=>{});
+  d.addEventListener("dblclick", () => { if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(()=>{}); });
+  d.addEventListener("keydown", onKey);
+  pop.addEventListener("pagehide", () => setTimeout(stageBack, 0));
+  $("pvBox").hidden = false; document.querySelector("main").classList.add("beaming"); $("beamBtn").textContent = "Beamer-Fenster schließen"; $("fsBtn").hidden = true;
+  clearInterval(pvTimer); pvTimer = setInterval(drawPreview, 66);
+  say("Beamer-Fenster offen: auf den Beamer ziehen und dort doppelklicken (Vollbild).");
+});
+window.addEventListener("beforeunload", () => { try { pop && pop.close(); } catch(e){} });
 document.addEventListener("visibilitychange", async () => { if (document.visibilityState==="visible" && timer){ try{ wakeLock = await navigator.wakeLock?.request("screen"); }catch(e){} } });
 })();
 </script>

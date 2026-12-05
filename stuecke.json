@@ -1,13 +1,121 @@
 {
  "pieces": [
   {
+   "id": "willkommen",
+   "name": "Herzlich willkommen",
+   "type": "image",
+   "file": "bilder/willkommen.jpg",
+   "order": 0,
+   "version": 1
+  },
+  {
+   "id": "shiny_ultra",
+   "name": "Shiny Ultra",
+   "type": "image",
+   "file": "bilder/shiny_ultra.jpg",
+   "order": 1,
+   "version": 1
+  },
+  {
+   "id": "carrickfergus",
+   "name": "Carrickfergus",
+   "type": "image",
+   "file": "bilder/carrickfergus.jpg",
+   "order": 2,
+   "version": 1
+  },
+  {
+   "id": "lotd",
+   "name": "The Lord of the Dance",
+   "file": "lotd",
+   "parts": 5,
+   "size": 44027301,
+   "order": 3,
+   "version": 1,
+   "hdr": 16
+  },
+  {
+   "id": "te",
+   "name": "Total Eclipse of the Heart",
+   "file": "te",
+   "parts": 4,
+   "size": 32409526,
+   "order": 4,
+   "version": 1,
+   "hdr": 16
+  },
+  {
+   "id": "cassiopeia",
+   "name": "Cassiopeia",
+   "type": "image",
+   "file": "bilder/cassiopeia.jpg",
+   "order": 5,
+   "version": 1
+  },
+  {
    "id": "ludlows",
    "name": "The Ludlows",
    "file": "ludlows",
    "parts": 5,
    "size": 36864783,
-   "order": 0,
+   "order": 6,
    "version": 1
+  },
+  {
+   "id": "two_movements",
+   "name": "Two Movements",
+   "type": "image",
+   "file": "bilder/two_movements.jpg",
+   "order": 7,
+   "version": 1
+  },
+  {
+   "id": "afach_scheen",
+   "name": "Afach scheen",
+   "type": "image",
+   "file": "bilder/afach_scheen.jpg",
+   "order": 8,
+   "version": 1
+  },
+  {
+   "id": "we_are_the_world",
+   "name": "We Are the World",
+   "type": "image",
+   "file": "bilder/we_are_the_world.jpg",
+   "order": 9,
+   "version": 1
+  },
+  {
+   "id": "o_sanctissima",
+   "name": "Zugabe: O Sanctissima",
+   "type": "image",
+   "file": "bilder/o_sanctissima.jpg",
+   "order": 10,
+   "version": 1
+  },
+  {
+   "id": "danke",
+   "name": "Herzlichen Dank",
+   "type": "image",
+   "file": "bilder/danke.jpg",
+   "order": 11,
+   "version": 1
+  },
+  {
+   "id": "blosede",
+   "name": "Werbung: Advents-Blosede",
+   "type": "image",
+   "file": "bilder/blosede.jpg",
+   "order": 12,
+   "version": 1
+  },
+  {
+   "id": "pause",
+   "name": "Pausenbild",
+   "type": "pause",
+   "file": "bilder/pause.jpg",
+   "order": 99,
+   "version": 2
   }
  ]
 }
