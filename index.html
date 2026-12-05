@@ -513,6 +513,8 @@ async function selectPiece(id, quiet){
   if (busy || selecting) return;
   if (mode === "läuft" && !confirm("Das Video läuft gerade. Wirklich zum anderen Stück wechseln?")) return;
   const r = await dbGet(id); if (!r) return;
+  { const i = pieces.findIndex(p => p.id === current); // Danke -> Werbung: auch per Pfeil/Klick ohne Pausenbild
+    if (mode === "bild" && isDirect() && pieces[i+1] && pieces[i+1].id === id){ goDirect(); return; } }
   selecting = true; clearTimeout(nextTimer);
   try {
   if (!dark){ fadeOut(); await new Promise(res => setTimeout(res, 2700)); } // erst weich ausblenden
@@ -615,7 +617,9 @@ async function loadBundled(){
   }
 }
 blackNow(); // Beamer zeigt von Anfang an das Pausenbild (bzw. schwarz)
-refreshProg().then(loadBundled).then(() => { if (!current && pieces.length) selectPiece(pieces[0].id, true); });
+// Beim Öffnen: erstes Stück vorwählen; ist es ein Bild (Herzlich willkommen), steht es direkt auf dem Beamer
+async function initFirst(){ if (current || !pieces.length) return; await selectPiece(pieces[0].id, true); if (curKind === "image" && mode !== "bild") armStart(); }
+refreshProg().then(initFirst).then(loadBundled).then(initFirst);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 $("micBtn").addEventListener("click", startMic);
 vid.addEventListener("ended", () => { if (mode === "läuft") endPiece(); });
