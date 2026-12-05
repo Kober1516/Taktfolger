@@ -127,7 +127,7 @@ details p{margin:.4em 0}
       <p>Bilder: Ein Bild im Programm zeigt bei „▶ Start“ einfach das Bild (weich eingeblendet, kein Mikro nötig), „■ Stopp“ blendet zurück zum Pausenbild.</p>
       <p>Pausenbild: Zwischen den Stücken (für Moderation) zeigt der Beamer statt Schwarz das Pausenbild. Taste B = umschalten zwischen Pausenbild und ganz schwarz.</p>
       <p>Laptop am Beamer: „Beamer-Fenster öffnen“, das neue Fenster auf den Beamer ziehen und dort doppelklicken (Vollbild). Hier im Hauptfenster siehst du dann klein, was gerade auf dem Beamer ist. Windows-Taste + P → „Erweitern“.</p>
-      <p>Tastatur / Presenter: Enter / Leertaste / Pfeil rechts = Start, Esc / Pfeil links = Stopp, Pfeil runter / hoch = nächstes / voriges Stück, Ziffern 1–9 = Stück direkt, B = Pausenbild / schwarz.</p>
+      <p>Tastatur / Presenter: Enter / Leertaste / Pfeil rechts = Start, Esc / Pfeil links = Stopp, Pfeil runter / hoch = nächstes / voriges Stück, Ziffern 1–9 = Stück direkt, B = Pausenbild / schwarz, A = Automatik an/aus (Notfall: Video läuft dann einfach im Originaltempo durch).</p>
       <p>„Neu suchen“: App sucht die Stelle im ganzen Stück neu (falls sie sich verlaufen hat).</p>
       <p>Handy nah an die Musiker legen, nicht in die Hosentasche. Bildschirm bleibt an, solange die App läuft.</p>
     </details>
@@ -207,7 +207,7 @@ function armStart(){
     if (mode === "läuft") return;
     blackNow(); $("stop").disabled = false; beginRun(firstMusicFrame());
     say("Video läuft im Originaltempo (ohne Mikro). Enter genau beim Einsatz drücken – Esc = zurück zum Pausenbild."); return; }
-  if (mode === "wartet"){ beginRun(0); return; } // zweites Tippen: sofort von vorne starten
+  if (mode === "wartet"){ beginRun(firstMusicFrame()); return; } // zweites Tippen: sofort ab Musikbeginn starten
   blackNow(); pos = 0; hist = []; tempo = 1; conf = 0; started = false; onsetCount = 0; live = [];
   vid.playbackRate = 1; vid.currentTime = 0;
   mode = "wartet"; $("stop").disabled = false; startHits = 0; startTick = 0; startFrom = firstMusicFrame();
@@ -386,6 +386,7 @@ function steerVideo(now){
   const silentFor = silentSince ? now - silentSince : 0;
   const nearEnd = pos*HOP >= musicEnd - 15; // letzte 15 s Musik im Stück
   if (mode !== "läuft") return;
+  if (!$("auto").checked){ if (vid.paused && started) vid.play().catch(()=>{}); vid.playbackRate = 1; if (dark) fadeIn(); return; } // Notfall: Automatik aus = Video läuft einfach durch
   if (nearEnd && (silentFor > END_SILENCE || vid.currentTime >= musicEnd + 0.5)) { endPiece(); return; }
   if (silentFor > PAUSE_SILENCE) { $("black").classList.remove("withpause"); fadeOut("Pause erkannt – Pausenbild. Spielt ihr weiter, kommt es von selbst zurück."); return; }
   if (dark){ if (!silentSince && conf > 0.3) { fadeIn(); say("Läuft – Video folgt eurem Tempo."); } else return; }
@@ -638,6 +639,8 @@ function onKey(e){ // Presenter-Klicker / Tastatur
     const i = pieces.findIndex(p => p.id === current); const j = Math.max(0, Math.min(pieces.length-1, i + (e.key === "ArrowDown" ? 1 : -1)));
     if (pieces[j] && pieces[j].id !== current) selectPiece(pieces[j].id); }
   else if (/^[1-9]$/.test(e.key)){ const p = pieces[+e.key - 1]; if (p && mode !== "läuft" && mode !== "wartet") selectPiece(p.id); }
+  else if (["a","A"].includes(e.key)){ e.preventDefault(); const c = $("auto"); c.checked = !c.checked; c.dispatchEvent(new Event("change"));
+    say(c.checked ? "Automatik AN – Video folgt wieder eurem Tempo." : "Automatik AUS (Notfall) – Video läuft im Originaltempo einfach durch. Taste A = wieder an."); }
   else if (["b","B"].includes(e.key)){ e.preventDefault(); $("pauseOn").checked = !$("pauseOn").checked; updPause(); }
   else if (["Escape","ArrowLeft","PageUp","."].includes(e.key)){ e.preventDefault(); if (mode === "läuft" || mode === "wartet" || mode === "bild") endPiece("Gestoppt – Pausenbild. Für den nächsten Durchlauf ▶ Start."); }
 }
