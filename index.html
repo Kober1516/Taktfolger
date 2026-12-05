@@ -79,6 +79,7 @@ details p{margin:.4em 0}
   <div class="stage" id="stage">
     <video id="vid" playsinline muted preload="auto"></video>
     <img class="pic" id="pic" alt="" hidden>
+    <img class="pic" id="pic2" alt="" style="opacity:0;transition:opacity 1.5s ease;pointer-events:none">
     <div class="empty" id="empty">Wähle unten ein Stück aus dem Programm.</div>
     <div class="black" id="black"><img class="pauseimg" id="pauseImg" alt=""></div>
     <button class="exitfs" id="exitfs">✕</button>
@@ -167,7 +168,9 @@ function fadeOut(msgText){ if (!dark){ dark = true; $("black").classList.add("on
 function fadeIn(){ if (!dark) return; dark = false; clearTimeout(darkTimer); $("black").classList.remove("on"); }
 function blackNow(){ updPause(); dark = true; clearTimeout(darkTimer); const b=$("black"); b.style.transition="none"; b.classList.add("on"); void b.offsetWidth; b.style.transition=""; vid.pause(); }
 let nextTimer = null;
-function endPiece(text){ mode = "ende"; updPause(); fadeOut(text || "Stück zu Ende – Pausenbild. Für den nächsten Durchlauf ▶ Start."); $("stop").disabled = true;
+function endPiece(text){
+  if (mode === "bild" && isDirect()) { goDirect(); return; }
+  mode = "ende"; updPause(); fadeOut(text || "Stück zu Ende – Pausenbild. Für den nächsten Durchlauf ▶ Start."); $("stop").disabled = true;
   clearTimeout(nextTimer);
   if ($("autoNext").checked) nextTimer = setTimeout(() => { if (mode !== "ende") return;
     const i = pieces.findIndex(p => p.id === current); if (i >= 0 && i < pieces.length - 1) selectPiece(pieces[i+1].id, true); }, 2800); }
@@ -180,8 +183,24 @@ function beginRun(p){
   vid.currentTime = Math.max(0, p*HOP + LATENCY); vid.playbackRate = 1; vid.play().catch(()=>{}); fadeIn();
   say("Stück erkannt – Video läuft und folgt eurem Tempo.");
 }
+// "direct": nach diesem Bild ohne Pausenbild direkt ins nächste Bild überblenden (z. B. Danke -> Werbung)
+function isDirect(){ const p = pieces.find(p => p.id === current); return !!(p && p.direct); }
+async function goDirect(){
+  const i = pieces.findIndex(p => p.id === current), nx = pieces[i+1];
+  if (!nx || nx.kind !== "image"){ mode = "ende"; updPause(); fadeOut(); return; }
+  const r = await dbGet(nx.id); if (!r) return;
+  const p2 = $("pic2"); if (p2.src) URL.revokeObjectURL(p2.src);
+  p2.src = URL.createObjectURL(r.blob); await p2.decode().catch(()=>{});
+  p2.style.opacity = "1";
+  await new Promise(res => setTimeout(res, 1600));
+  if (pic.src) URL.revokeObjectURL(pic.src);
+  pic.src = p2.src; await pic.decode().catch(()=>{}); p2.style.transition = "none"; p2.style.opacity = "0"; p2.removeAttribute("src"); void p2.offsetWidth; p2.style.transition = "";
+  current = nx.id; mode = "bild"; $("stop").disabled = false;
+  say("„" + nx.name + "“ ist auf dem Beamer."); refreshProg();
+}
 function armStart(){
-  if (curKind === "image"){ if (!current || mode === "bild") return;
+  if (curKind === "image"){ if (!current) return;
+    if (mode === "bild"){ if (isDirect()) goDirect(); return; }
     mode = "bild"; fadeIn(); $("stop").disabled = false; say("Bild ist auf dem Beamer. „■ Stopp“ / Esc blendet zurück zum Pausenbild."); return; }
   if (!ref) return;
   if (!analyser){ say("Für Videos erst „Mikro starten“."); return; }
@@ -457,7 +476,7 @@ async function refreshProg(){
     const pr = all.find(p => p.kind === "pause");
     if (pr){ if (!hasPause || pauseImg.dataset.v !== String(pr.added)){ if (pauseImg.src) URL.revokeObjectURL(pauseImg.src); pauseImg.src = URL.createObjectURL(pr.blob); pauseImg.dataset.v = String(pr.added); } hasPause = true; } else hasPause = false;
     updPause();
-    pieces = all.filter(p => p.kind !== "pause").map(p => ({id:p.id, name:p.name, order:p.order, dur:p.dur, kind:p.kind || "video"})).sort((a,b)=>a.order-b.order); }
+    pieces = all.filter(p => p.kind !== "pause").map(p => ({id:p.id, name:p.name, order:p.order, dur:p.dur, kind:p.kind || "video", direct:!!p.direct})).sort((a,b)=>a.order-b.order); }
   catch(e){ pieces = []; say("Speicher nicht verfügbar: " + (e.message||e)); }
   const ol = $("prog"); ol.innerHTML = "";
   if (!pieces.length){ const li = document.createElement("li"); li.className = "empty-note"; li.textContent = "Noch keine Stücke. Mit „+ Stück hinzufügen“ ein Video laden."; ol.append(li); }
@@ -527,7 +546,7 @@ async function addImage(f, opts = {}){
     const name = opts.name || f.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ");
     const id = opts.id || ((opts.kind === "pause" ? "pause" : "i") + Date.now());
     const order = opts.order ?? (pieces.length ? Math.max(...pieces.map(p => p.order)) + 1 : 0);
-    await dbPut({id, name, order, kind: opts.kind || "image", blob: f, type: f.type || "image/jpeg", version: opts.version || 0, dur: 0, added: Date.now()});
+    await dbPut({id, name, order, direct: !!opts.direct, kind: opts.kind || "image", blob: f, type: f.type || "image/jpeg", version: opts.version || 0, dur: 0, added: Date.now()});
     await refreshProg(); say(opts.kind === "pause" ? "Pausenbild gespeichert." : "Bild „" + name + "“ ist jetzt im Programm.");
   } catch(e){ say("Konnte das Bild nicht übernehmen: " + (e.message||e)); }
 }
@@ -574,7 +593,7 @@ async function loadBundled(){
       try { const r = await fetch(b.file, {cache: "no-store"}); if (!r.ok) throw new Error(r.status);
         const blob = await r.blob();
         if (b.type === "pause") for (const p of (await dbAll()).filter(p => p.kind === "pause")) await dbDel(p.id);
-        await addImage(new Blob([blob], {type: "image/jpeg"}), {id, name: b.name, order: b.order, version: b.version, kind: b.type === "pause" ? "pause" : "image"});
+        await addImage(new Blob([blob], {type: "image/jpeg"}), {id, name: b.name, order: b.order, version: b.version, direct: !!b.direct, kind: b.type === "pause" ? "pause" : "image"});
       } catch(e){ say("Konnte „" + b.name + "“ nicht laden: " + (e.message||e)); }
       continue; }
     while (busy) await new Promise(r => setTimeout(r, 500));
@@ -632,7 +651,8 @@ function drawPreview(){
   if (!pop || pop.closed){ stageBack(); return; }
   pvg.fillStyle = "#000"; pvg.fillRect(0, 0, pv.width, pv.height);
   try {
-    if (curKind === "image"){ if (!pic.hidden && pic.naturalWidth) drawContain(pic, pic.naturalWidth, pic.naturalHeight, 1); }
+    if (curKind === "image"){ if (!pic.hidden && pic.naturalWidth) drawContain(pic, pic.naturalWidth, pic.naturalHeight, 1);
+      const p2 = $("pic2"), o2 = parseFloat(pop.getComputedStyle(p2).opacity) || 0; if (o2 > 0.001 && p2.naturalWidth) drawContain(p2, p2.naturalWidth, p2.naturalHeight, o2); }
     else if (vid.readyState >= 2) drawContain(vid, vid.videoWidth, vid.videoHeight, 1);
     const cs = pop.getComputedStyle($("black")), ob = parseFloat(cs.opacity) || 0;
     if (ob > 0.001){ pvg.globalAlpha = ob; pvg.fillStyle = "#000"; pvg.fillRect(0, 0, pv.width, pv.height); pvg.globalAlpha = 1;

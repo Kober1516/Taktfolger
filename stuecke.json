@@ -99,7 +99,8 @@
    "type": "image",
    "file": "bilder/danke.jpg",
    "order": 11,
-   "version": 1
+   "version": 2,
+   "direct": true
   },
   {
    "id": "blosede",
