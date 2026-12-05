@@ -592,7 +592,7 @@ async function loadBundled(){
     const have = await dbGet(id).catch(() => null);
     if (b.type === "pause"){ try { if (localStorage.getItem("tf-ownpause")) continue; } catch(e){} }
     if (have && (have.version || 0) >= b.version){
-      if (b.type !== "pause" && have.order !== b.order){ have.order = b.order; await dbPut(have); await refreshProg(); }
+      if (b.type !== "pause" && (have.order !== b.order || !!have.direct !== !!b.direct || have.name !== b.name)){ have.order = b.order; have.direct = !!b.direct; have.name = b.name; await dbPut(have); await refreshProg(); }
       continue; }
     if (b.type === "image" || b.type === "pause"){
       try { const r = await fetch(b.file, {cache: "no-store"}); if (!r.ok) throw new Error(r.status);
